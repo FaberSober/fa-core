@@ -71,7 +71,7 @@ public class MybatisPlusConfig {
         MybatisPlusInterceptor mybatisPlusInterceptor = new MybatisPlusInterceptor();
 
         // 如果用了分页插件注意先 add TenantLineInnerInterceptor 再 add PaginationInnerInterceptor
-        if (faSetting.getTenant() != null && faSetting.getTenant().isEnabled()) {
+        if (faSetting.isTenantEnabled()) {
             mybatisPlusInterceptor.addInnerInterceptor(new FaTenantInterceptor());
         }
 
@@ -110,7 +110,7 @@ public class MybatisPlusConfig {
         sqlSessionFactory.setConfiguration(configuration);
 
         /* 自动填充插件 */
-        globalConfig.setMetaObjectHandler(new MysqlMetaObjectHandler());
+        globalConfig.setMetaObjectHandler(new MysqlMetaObjectHandler(faSetting));
 
         globalConfig.setSqlInjector(new FaSqlInjector());
 
