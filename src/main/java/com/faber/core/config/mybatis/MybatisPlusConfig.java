@@ -1,7 +1,6 @@
 package com.faber.core.config.mybatis;
 
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.baomidou.mybatisplus.extension.MybatisMapWrapperFactory;
@@ -54,6 +53,7 @@ public class MybatisPlusConfig {
         Properties databaseIds = new Properties();
         databaseIds.setProperty("MySQL", "mysql");
         databaseIds.setProperty("Oracle", "oracle");
+        databaseIds.setProperty("DM", "dm8");
         databaseIds.setProperty("PostgreSQL", "postgre");
         databaseIdProvider.setProperties(databaseIds);
         sqlSessionFactory.setDatabaseIdProvider(databaseIdProvider);
@@ -125,6 +125,10 @@ public class MybatisPlusConfig {
         if (databaseProductName.contains("mysql")) {
             conf.setDbConfig(new GlobalConfig.DbConfig()
                     .setColumnFormat("`%s`").setPropertyFormat("`%s`")
+                    .setLogicNotDeleteValue("0").setLogicDeleteValue("1"));
+        } else if (databaseProductName.startsWith("dm")) {
+            conf.setDbConfig(new GlobalConfig.DbConfig()
+                    .setColumnFormat("\"%s\"").setPropertyFormat("\"%s\"")
                     .setLogicNotDeleteValue("0").setLogicDeleteValue("1"));
         } else if (databaseProductName.contains("oracle")) {
             conf.setDbConfig(new GlobalConfig.DbConfig()
