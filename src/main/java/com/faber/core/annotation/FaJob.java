@@ -14,4 +14,7 @@ public @interface FaJob {
 
     String value() default "";
 
+    /** 未指定时沿用 Quartz/JVM 默认时区。 */
+    String timeZone() default "";
+
 }
