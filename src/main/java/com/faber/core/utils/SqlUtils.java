@@ -1,5 +1,13 @@
 package com.faber.core.utils;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.core.io.Resource;
+
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -12,6 +20,39 @@ import java.util.List;
  * @date 2022/11/28 14:33
  */
 public class SqlUtils {
+
+    /**
+     * 读取版本SQL，并展开SQL*Plus风格的独立行 @@parts/file.sql 引用。
+     * 子文件相对当前资源定位，支持classpath/JAR；先完整加载再执行，避免缺文件时部分建表。
+     * 入口文件仍是唯一版本，调用方对展开后的正文计算校验和。
+     */
+    public static String readSqlScript(Resource resource) throws IOException {
+        return readSqlScript(resource, new HashSet<>(), 0);
+    }
+
+    private static String readSqlScript(Resource resource, Set<String> included, int depth) throws IOException {
+        if (depth > 32) throw new IOException("SQL引用层级过深：" + resource.getDescription());
+        String sql;
+        try (var input = resource.getInputStream()) {
+            sql = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Matcher matcher = Pattern.compile("(?m)^@@([^\\r\\n]*)").matcher(sql);
+        StringBuffer expanded = new StringBuffer();
+        while (matcher.find()) {
+            String path = matcher.group(1).trim();
+            if (!path.matches("[A-Za-z0-9_./-]+\\.sql") || path.startsWith("/")
+                    || java.util.Arrays.asList(path.split("/")).contains("..")) {
+                throw new IOException("非法SQL相对引用：" + path);
+            }
+            Resource child = resource.createRelative(path);
+            if (!included.add(child.getURL().toExternalForm())) {
+                throw new IOException("SQL文件重复引用或循环引用：" + path);
+            }
+            matcher.appendReplacement(expanded, Matcher.quoteReplacement(readSqlScript(child, included, depth + 1)));
+        }
+        matcher.appendTail(expanded);
+        return expanded.toString();
+    }
 
     /**
      * LIKE查询替换特殊字符

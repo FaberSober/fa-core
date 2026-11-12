@@ -14,6 +14,8 @@ public @interface FaJob {
 
     String value() default "";
 
+    /** 未指定时沿用 Quartz/JVM 默认时区。 */
+    String timeZone() default "";
     /** 任务目录分组；空值在页面归入未分组。 */
     String group() default "";
 

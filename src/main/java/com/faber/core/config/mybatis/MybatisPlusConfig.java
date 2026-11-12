@@ -65,6 +65,10 @@ public class MybatisPlusConfig {
         /* 扫描 typeHandler */
         // sqlSessionFactory.setTypeHandlersPackage("com.baomidou.mybatisplus.samples.mysql.type");
         MybatisConfiguration configuration = new MybatisConfiguration();
+        Properties logicDeleteVariables = new Properties();
+        logicDeleteVariables.setProperty("logicNotDeleted", globalConfig.getDbConfig().getLogicNotDeleteValue());
+        logicDeleteVariables.setProperty("logicDeleted", globalConfig.getDbConfig().getLogicDeleteValue());
+        configuration.setVariables(logicDeleteVariables);
         configuration.setJdbcTypeForNull(JdbcType.NULL);
         /* 驼峰转下划线 */
         configuration.setMapUnderscoreToCamelCase(true);

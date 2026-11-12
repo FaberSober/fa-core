@@ -34,7 +34,13 @@ class MybatisPlusConfigTest {
 
     private void assertLogicDeleteValues(String productName, String notDeleted, String deleted) throws Exception {
         DataSource dataSource = mockDatabase(productName);
-        GlobalConfig.DbConfig dbConfig = new MybatisPlusConfig().globalConfig(dataSource).getDbConfig();
+        MybatisPlusConfig config = new MybatisPlusConfig();
+        config.faSetting = new FaSetting();
+        GlobalConfig global = config.globalConfig(dataSource);
+        GlobalConfig.DbConfig dbConfig = global.getDbConfig();
+        var variables = config.sqlSessionFactory(dataSource, global).getConfiguration().getVariables();
+        assertEquals(notDeleted, variables.getProperty("logicNotDeleted"));
+        assertEquals(deleted, variables.getProperty("logicDeleted"));
         assertEquals(notDeleted, dbConfig.getLogicNotDeleteValue());
         assertEquals(deleted, dbConfig.getLogicDeleteValue());
     }
