@@ -59,6 +59,7 @@ start() {
     --add-opens=java.base/sun.security.ssl=ALL-UNNAMED \
     --add-opens=java.base/sun.security.util=ALL-UNNAMED \
     -Djdk.tls.client.enableSessionTicketExtension=false \
+    -Duser.timezone=Asia/Shanghai \
     -jar "${APP_NAME}" \
     --spring.profiles.active="${SPRING_PROFILE}" \
     >/dev/null 2>&1 &
