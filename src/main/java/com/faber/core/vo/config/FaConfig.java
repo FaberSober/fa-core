@@ -94,7 +94,7 @@ public class FaConfig implements Serializable {
     /**
      * [存储]当前激活存储
      */
-    private ConfigSysStorageActiveEnum storeActive;
+    private ConfigSysStorageActiveEnum storeActive = ConfigSysStorageActiveEnum.LOCAL_PLUS;
     /**
      * [存储][本地]目录
      */
@@ -135,7 +135,7 @@ public class FaConfig implements Serializable {
     private Integer logSaveMaxNum = -1;
 
     /** 是否开启按月归档 */
-    private Boolean logArchiveEnabled = false;
+    private Boolean logArchiveEnabled = true;
     /** 归档日志保留策略 */
     private LogArchiveRetentionPolicyEnum logArchiveRetentionPolicy = LogArchiveRetentionPolicyEnum.FOREVER;
     /** 保留归档月数，仅在 MONTHS 策略下生效 */
