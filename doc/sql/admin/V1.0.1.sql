@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS `base_department`  (
 -- Records of base_department
 -- ----------------------------
 INSERT INTO `base_department` VALUES ('1', '办公室', '', '0', 1, NULL, '1', '2020-06-26 16:07:35', '1', 'admin', '123.116.43.116', '2020-06-26 16:07:35', '1', 'admin', '123.116.43.116', 0);
-INSERT INTO `base_department` VALUES ('c1eafdca1d4bd02b90c4cd15e3528e66', '部门1', NULL, '1', 0, NULL, NULL, '2022-12-08 17:19:03', '1', '超级管理员', '127.0.0.1', '2022-12-08 21:49:02', '1', '超级管理员', '221.231.169.192', 0);
+INSERT INTO `base_department` VALUES ('c1eafdca1d4bd02b90c4cd15e3528e66', '后勤小组', NULL, '1', 0, NULL, NULL, '2022-12-08 17:19:03', '1', '超级管理员', '127.0.0.1', '2022-12-08 21:49:02', '1', '超级管理员', '221.231.169.192', 0);
 
 -- ----------------------------
 -- Table structure for base_dict
