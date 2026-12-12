@@ -8,7 +8,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface FaCacheSource {
-    /** 对应以实体主键为 key 的缓存区域。 */
+    /** 默认按实体主键失效，聚合查询和非主键查询需设置 allEntries。 */
     String name();
+    boolean allEntries() default false;
     boolean tenant() default true;
 }

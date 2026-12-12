@@ -38,7 +38,8 @@ public class CacheInvalidationInterceptor implements Interceptor {
         Object count = invocation.proceed();
         if (Integer.valueOf(0).equals(count)) return count;
 
-        Set<String> keys = keys(id.substring(id.lastIndexOf('.') + 1), invocation.getArgs()[1]);
+        Set<String> keys = source.allEntries() ? Set.of()
+                : keys(id.substring(id.lastIndexOf('.') + 1), invocation.getArgs()[1]);
         if (keys.isEmpty()) caches.clear(region);
         else caches.evict(region, keys);
         return count;
