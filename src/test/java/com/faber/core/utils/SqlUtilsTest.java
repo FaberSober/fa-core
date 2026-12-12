@@ -11,6 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class SqlUtilsTest {
 
     @Test
+    void mysqlDelimiterKeepsProcedureBodyAndRestoresSemicolon() {
+        String body = "CREATE PROCEDURE p() BEGIN SELECT '//'; /* // */ SELECT 2; END";
+        String script = "DELIMITER //\r\n" + body + "//\r\nDELIMITER ;\r\nCALL p(); DROP PROCEDURE p;";
+        assertEquals(List.of(body, "CALL p()", "DROP PROCEDURE p"), SqlUtils.splitSqlStatements(script));
+    }
+
+    @Test
     void shouldKeepPostgreSqlDollarQuotedFunctionAsOneStatement() {
         String sql = """
                 CREATE OR REPLACE FUNCTION test_function()
