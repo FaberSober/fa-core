@@ -39,6 +39,10 @@ public class FaRedisCache {
         return new RedissonCache(redisson.getMapCache(region), new CacheConfig(seconds * 1000L, 0), false);
     }
 
+    public CacheGuard guard(String region) {
+        return new CacheGuard(redisson, region);
+    }
+
     public void evict(String region, Set<String> keys) {
         if (keys.isEmpty()) return;
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {

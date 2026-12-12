@@ -35,6 +35,14 @@ public class CacheInvalidationInterceptor implements Interceptor {
         if (source == null) return invocation.proceed();
 
         String region = caches.region(source.name(), source.tenant());
+        if (source.coordinated()) {
+            Set<String> affected = source.allEntries() ? Set.of()
+                    : keys(id.substring(id.lastIndexOf('.') + 1), invocation.getArgs()[1]);
+            try (var guard = caches.guard(region)) {
+                guard.beforeWrite(affected);
+                return invocation.proceed();
+            }
+        }
         Object count = invocation.proceed();
         if (Integer.valueOf(0).equals(count)) return count;
 

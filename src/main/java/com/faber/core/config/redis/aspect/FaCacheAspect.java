@@ -53,15 +53,40 @@ public class FaCacheAspect {
             return point.proceed();
         }
 
+        if (!rule.coordinated()) return load(point, cache, region, key);
+        try (var guard = caches.guard(region)) {
+            boolean acquired;
+            try {
+                acquired = guard.beforeLoad(key);
+                if (acquired) {
+                    Cache.ValueWrapper cached = cache.get(key);
+                    if (cached != null) return cached.get();
+                }
+            } catch (org.redisson.client.RedisException e) {
+                log.warn("缓存加载协调失败，回源查询，区域 {}", region, e);
+                acquired = false;
+            }
+            if (!acquired) return point.proceed();
+            Object value = point.proceed();
+            if (value != null && guard.canPublish()) put(cache, region, key, value);
+            return value;
+        }
+    }
+
+    private Object load(ProceedingJoinPoint point, Cache cache, String region, String key) throws Throwable {
         Object result = point.proceed();
         if (result != null) {
-            try {
-                cache.put(key, result);
-            } catch (RuntimeException e) {
-                log.warn("缓存写入失败，区域 {}", region, e);
-            }
+            put(cache, region, key, result);
         }
         return result;
+    }
+
+    private void put(Cache cache, String region, String key, Object result) {
+        try {
+            cache.put(key, result);
+        } catch (RuntimeException e) {
+            log.warn("缓存写入失败，区域 {}", region, e);
+        }
     }
 
     @Around("@annotation(rule)")

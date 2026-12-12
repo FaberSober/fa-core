@@ -12,4 +12,6 @@ public @interface FaCacheSource {
     String name();
     boolean allEntries() default false;
     boolean tenant() default true;
+    /** 写入前清理缓存并阻止回填，无法建立保护时拒绝写入。 */
+    boolean coordinated() default false;
 }

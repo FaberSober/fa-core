@@ -14,4 +14,6 @@ public @interface FaCacheable {
     int expire();
     String condition() default "";
     boolean tenant() default true;
+    /** 与同区域的 coordinated 写入互斥，仅在未命中时加锁。 */
+    boolean coordinated() default false;
 }
