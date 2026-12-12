@@ -86,6 +86,7 @@ public class SqlUtils {
         List<String> statements = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         String dollarQuote = null;
+        String delimiter = ";";
         boolean singleQuoted = false;
         boolean doubleQuoted = false;
         boolean lineComment = false;
@@ -145,6 +146,23 @@ public class SqlUtils {
                 continue;
             }
 
+            // DELIMITER 是 MySQL 客户端指令，只控制脚本分句，不发送给 JDBC。
+            if ((index == 0 || sql.charAt(index - 1) == '\n') && sql.regionMatches(true, index, "DELIMITER ", 0, 10)) {
+                int end = sql.indexOf('\n', index);
+                if (end < 0) end = sql.length();
+                delimiter = sql.substring(index + 10, end).trim();
+                if (delimiter.isEmpty() || !stripLeadingComments(current.toString()).isBlank()) {
+                    throw new IllegalArgumentException("无效的 DELIMITER 指令");
+                }
+                index = end;
+                continue;
+            }
+            if (!";".equals(delimiter) && sql.startsWith(delimiter, index)) {
+                addStatement(statements, current);
+                index += delimiter.length() - 1;
+                continue;
+            }
+
             if (currentChar == '-' && nextChar == '-') {
                 current.append(currentChar).append(nextChar);
                 index++;
@@ -168,7 +186,7 @@ public class SqlUtils {
                     index += quote.length() - 1;
                     dollarQuote = quote;
                 }
-            } else if (currentChar == ';') {
+            } else if (currentChar == ';' && ";".equals(delimiter)) {
                 if (isOraclePlSqlBlock(current)) {
                     current.append(currentChar);
                 } else {

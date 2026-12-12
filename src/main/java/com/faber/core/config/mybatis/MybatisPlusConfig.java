@@ -14,6 +14,8 @@ import com.faber.core.config.mybatis.base.FaSqlInjector;
 import com.faber.core.config.mybatis.handler.MysqlMetaObjectHandler;
 import com.faber.core.config.mybatis.interceptor.FaTenantInterceptor;
 import com.faber.core.config.mybatis.interceptor.OracleKeywordInnerInterceptor;
+import com.faber.core.config.redis.FaRedisCache;
+import com.faber.core.config.redis.interceptor.CacheInvalidationInterceptor;
 import com.faber.core.constant.FaSetting;
 import com.faber.core.context.BaseContextHandler;
 import jakarta.annotation.Resource;
@@ -43,6 +45,9 @@ public class MybatisPlusConfig {
 
     @Resource
     FaSetting faSetting;
+
+    @Resource
+    FaRedisCache caches;
 
     @Bean("mybatisSqlSession")
     public SqlSessionFactory sqlSessionFactory(DataSource dataSource, GlobalConfig globalConfig) throws Exception {
@@ -107,7 +112,7 @@ public class MybatisPlusConfig {
             mybatisPlusInterceptor.addInnerInterceptor(new OracleKeywordInnerInterceptor());
         }
 
-        sqlSessionFactory.setPlugins(mybatisPlusInterceptor);
+        sqlSessionFactory.setPlugins(mybatisPlusInterceptor, new CacheInvalidationInterceptor(caches));
 
         /* map 下划线转驼峰 */
         configuration.setObjectWrapperFactory(new MybatisMapWrapperFactory());

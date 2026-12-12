@@ -32,8 +32,12 @@ public class BodyHttpServletRequestWrapper extends HttpServletRequestWrapper {
         }
     }
 
+    public int bodySize() {
+        return body.length;
+    }
+
     public String getBody() {
-        return new String(body);
+        return new String(body, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @Override
