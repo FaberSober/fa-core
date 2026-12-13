@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -59,7 +60,7 @@ import java.util.Map;
  * @param <Entity>
  */
 @Slf4j
-public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Serializable> extends BaseReadController<Biz, Entity, Key> {
+public abstract class BaseController<Biz extends BaseBiz<?, Entity>, Entity, Key extends Serializable> extends BaseReadController<Biz, Entity, Key> {
 
     @FaLogOpr(value = "新增", crud = LogCrudEnum.C)
     @RequestMapping(value = "/save", method = RequestMethod.POST)
@@ -121,7 +122,7 @@ public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Se
     @RequestMapping(value = "/removeBatchByIds", method = RequestMethod.POST)
     @ResponseBody
     public Ret<Boolean> removeBatchByIds(@RequestBody List<Key> ids) {
-        baseBiz.removeBatchByIds(ids);
+        baseBiz.removeBatchByIds(new ArrayList<Serializable>(ids));
         return ok();
     }
 
@@ -137,7 +138,7 @@ public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Se
     @RequestMapping(value = "/removePerBatchByIds", method = RequestMethod.POST)
     @ResponseBody
     public Ret<Boolean> removePerBatchByIds(@RequestBody List<Key> ids) {
-        baseBiz.removePerBatchByIds(ids);
+        baseBiz.removePerBatchByIds(new ArrayList<Serializable>(ids));
         return ok();
     }
 

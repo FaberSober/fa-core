@@ -39,7 +39,7 @@ import java.util.Map;
  * @param <Entity>
  */
 @Slf4j
-public abstract class BaseTreeController<Biz extends BaseTreeBiz, Entity, Key extends Serializable> extends BaseController<Biz, Entity, Key> {
+public abstract class BaseTreeController<Biz extends BaseTreeBiz<?, Entity>, Entity, Key extends Serializable> extends BaseController<Biz, Entity, Key> {
 
     /**
      * 给定选中的value，返回value向上查找的节点路径[1, 1-1, 1-1-1]
@@ -51,7 +51,7 @@ public abstract class BaseTreeController<Biz extends BaseTreeBiz, Entity, Key ex
     @RequestMapping(value = "/treePathLine/{id}", method = RequestMethod.GET)
     @ResponseBody
     public Ret<List<TreeNode<Entity>>> treePathLine(@PathVariable Key id) {
-        List<Entity> list = (List<Entity>) baseBiz.treePathLine(id);
+        List<Entity> list = baseBiz.treePathLine(id);
         List<TreeNode<Entity>> nodeList = baseBiz.transEntityListToNodeList(list);
         return ok(nodeList);
     }
@@ -66,7 +66,7 @@ public abstract class BaseTreeController<Biz extends BaseTreeBiz, Entity, Key ex
     @RequestMapping(value = "/treeListLayer/{parentId}", method = RequestMethod.GET)
     @ResponseBody
     public Ret<List<TreeNode<Entity>>> treeListLayer(@PathVariable Key parentId) {
-        List<Entity> list = (List<Entity>) baseBiz.treeListLayer(parentId);
+        List<Entity> list = baseBiz.treeListLayer(parentId);
         List<TreeNode<Entity>> nodeList = baseBiz.transEntityListToNodeList(list);
         return ok(nodeList);
     }
@@ -81,7 +81,7 @@ public abstract class BaseTreeController<Biz extends BaseTreeBiz, Entity, Key ex
     @RequestMapping(value = "/treeFindPath/{id}", method = RequestMethod.GET)
     @ResponseBody
     public Ret<TreePathVo<Entity>> treeFindPath(@PathVariable Key id) {
-        TreePathVo<Entity> data = (TreePathVo<Entity>) baseBiz.treeFindPath(id);
+        TreePathVo<Entity> data = baseBiz.treeFindPath(id);
         return ok(data);
     }
 

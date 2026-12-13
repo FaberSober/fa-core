@@ -43,7 +43,7 @@ import java.util.List;
  * @param <Entity> 实体类型
  * @param <Key>    主键类型
  */
-public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extends Serializable> extends BaseResHandler {
+public abstract class BaseReadController<Biz extends BaseBiz<?, Entity>, Entity, Key extends Serializable> extends BaseResHandler {
 
     @Autowired
     protected Biz baseBiz;
@@ -59,7 +59,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/getById/{id}", method = RequestMethod.GET)
     @ResponseBody
     public Ret<Entity> getById(@PathVariable Key id) {
-        Entity o = (Entity) baseBiz.getById(id);
+        Entity o = baseBiz.getById(id);
         return ok(o);
     }
 
@@ -67,7 +67,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/getDetail/{id}", method = RequestMethod.GET)
     @ResponseBody
     public Ret<Entity> getDetail(@PathVariable Key id) {
-        Entity o = (Entity) baseBiz.getDetailById(id);
+        Entity o = baseBiz.getDetailById(id);
         return ok(o);
     }
 

@@ -22,11 +22,13 @@ import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.Serializable;
 import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class BaseReadControllerTest {
     @Data
@@ -93,6 +95,17 @@ class BaseReadControllerTest {
         params.setSorter("id asc");
         params.setPageSize(size);
         return params;
+    }
+
+    @Test
+    void typedKeysUseBusinessBatchDeleteMethods() {
+        var crud = new BaseController<ItemBiz, Item, Integer>() {};
+        crud.baseBiz = mock(ItemBiz.class);
+        var ids = List.of(7, 9);
+        crud.removeBatchByIds(ids);
+        crud.removePerBatchByIds(ids);
+        verify(crud.baseBiz).removeBatchByIds(List.<Serializable>of(7, 9));
+        verify(crud.baseBiz).removePerBatchByIds(List.<Serializable>of(7, 9));
     }
 
     @Test
