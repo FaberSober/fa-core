@@ -91,6 +91,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/list", method = RequestMethod.POST)
     @ResponseBody
     public Ret<List<Entity>> list(@RequestBody QueryParams query) {
+        query.setLimitList(true);
         List<Entity> list = baseBiz.list(query);
         return ok(limitRows(list));
     }
@@ -109,6 +110,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/mineList", method = RequestMethod.POST)
     @ResponseBody
     public Ret<List<Entity>> mineList(@RequestBody QueryParams query) {
+        query.setLimitList(true);
         List<Entity> list = baseBiz.mineList(query);
         return ok(limitRows(list));
     }

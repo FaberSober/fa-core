@@ -11,7 +11,9 @@ import com.faber.core.context.BaseContextHandler;
 import com.faber.core.service.DictService;
 import com.faber.core.vo.query.QueryParams;
 import com.faber.core.web.biz.BaseBiz;
-import com.github.pagehelper.PageInterceptor;
+import com.faber.core.vo.query.Condition;
+import com.faber.core.vo.query.ConditionGroup;
+import com.faber.core.vo.query.enums.ConditionOprEnum;
 import lombok.Data;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.*;
@@ -19,6 +21,7 @@ import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,7 +37,14 @@ class BaseReadControllerTest {
     }
 
     interface ItemMapper extends FaBaseMapper<Item> {}
-    static class ItemBiz extends BaseBiz<ItemMapper, Item> {}
+    static class ItemBiz extends BaseBiz<ItemMapper, Item> {
+        int decoratedRows;
+
+        @Override
+        public void decorateList(List<Item> rows) {
+            decoratedRows = rows.size();
+        }
+    }
     static class Controller extends BaseReadController<ItemBiz, Item, Integer> {}
 
     private static final Controller controller = new Controller();
@@ -53,7 +63,7 @@ class BaseReadControllerTest {
         factory.setConfiguration(config);
         var interceptor = new MybatisPlusInterceptor();
         interceptor.addInnerInterceptor(new PaginationInnerInterceptor());
-        factory.setPlugins(interceptor, new PageInterceptor());
+        factory.setPlugins(interceptor);
         var sessions = new SqlSessionTemplate(factory.getObject());
         controller.baseBiz = new ItemBiz();
         ReflectionTestUtils.setField(controller.baseBiz, "baseMapper", sessions.getMapper(ItemMapper.class));
@@ -109,6 +119,26 @@ class BaseReadControllerTest {
         assertEquals(2, mine.get(0).getId());
         assertEquals(1003, controller.baseBiz.list(query(10)).size());
         assertEquals(1003, controller.baseBiz.list().size());
+    }
+
+    @Test
+    void advancedFiltersApplyBeforeLimitAndDecoration() {
+        var filter = new Condition();
+        filter.setKey("crtUser");
+        filter.setOpr(ConditionOprEnum.EQ);
+        filter.setValue("alice");
+        var group = new ConditionGroup();
+        group.setCondList(List.of(filter));
+        var pageQuery = query(10);
+        pageQuery.addConditionGroup(group);
+        var rows = controller.list(pageQuery).getData();
+        assertEquals(2, rows.get(0).getId());
+        assertEquals(1001, rows.get(999).getId());
+        assertEquals(1000, controller.baseBiz.decoratedRows);
+        var exportQuery = query(10);
+        exportQuery.addConditionGroup(group);
+        assertEquals(1002, controller.baseBiz.list(exportQuery).size());
+        assertEquals(1002, controller.baseBiz.decoratedRows);
     }
 
     @Test

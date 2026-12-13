@@ -1,6 +1,7 @@
 package com.faber.core.vo.query;
 
 import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
@@ -22,6 +23,9 @@ public class QueryParams implements Serializable {
     private int current = 1;
     /** 每页条数 */
     private int pageSize = 10;
+    /** 仅由服务端列表入口设置，内部查询和导出默认不截断。 */
+    @JsonIgnore
+    private transient boolean limitList;
     /** 排序 */
     private String sorter;
     /** 单查询字段 */

@@ -38,8 +38,6 @@ import com.faber.core.vo.query.ConditionGroup;
 import com.faber.core.vo.query.QueryParams;
 import com.faber.core.vo.socket.SocketTaskVo;
 import com.faber.core.vo.utils.DictOption;
-import com.github.pagehelper.PageHelper;
-import com.github.pagehelper.PageInfo;
 import org.dromara.x.file.storage.core.FileInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,7 +60,7 @@ import java.util.function.Consumer;
 public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<M, T> {
 
     protected final Logger _logger = LoggerFactory.getLogger(this.getClass());
-    protected final int DEFAULT_PAGE_SIZE = 1000;
+    protected final int DEFAULT_PAGE_SIZE = (int) CommonConstants.QUERY_MAX_COUNT;
     protected final int DEFAULT_IMPORT_BATCH_SIZE = 1000;
 
     private ConfigSceneService configSceneService;
@@ -287,26 +285,12 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
     }
 
     public List<T> list(QueryParams query) {
-        QueryWrapper<T> wrapper = parseQuery(query);
-
-        // 重新创建一个 wrapper，只保留查询条件
-        QueryWrapper<T> countWrapper = getQueryWrapper(query);
-        long total = super.count(countWrapper);
-//        if (total > CommonConstants.QUERY_MAX_COUNT) {
-//            throw new BuzzException("单次查询列表返回数据不可超过" + CommonConstants.QUERY_MAX_COUNT);
-//        }
-
-        int page = (int) Math.ceil(total / (double) DEFAULT_PAGE_SIZE);
-
-        List<T> allList = new ArrayList<>();
-
-        for (int i = 1; i <= page; i++) {
-            PageInfo<T> info = PageHelper.startPage(i, DEFAULT_PAGE_SIZE).doSelectPageInfo(() -> super.list(wrapper));
-            allList.addAll(info.getList());
+        if (query.isLimitList()) {
+            return listN(query, DEFAULT_PAGE_SIZE);
         }
-
-        this.decorateList(allList);
-        return allList;
+        List<T> rows = super.list(parseQuery(query));
+        decorateList(rows);
+        return rows;
     }
 
     public static int limitQuerySize(int size) {
