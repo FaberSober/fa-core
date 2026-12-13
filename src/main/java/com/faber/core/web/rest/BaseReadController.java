@@ -7,6 +7,7 @@ import com.faber.core.enums.LogCrudEnum;
 import com.faber.core.web.biz.BaseBiz;
 import com.faber.core.vo.msg.Ret;
 import com.faber.core.vo.msg.TableRet;
+import com.faber.core.vo.utils.SelectOption;
 import com.faber.core.utils.BaseResHandler;
 import com.faber.core.vo.query.QueryParams;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +28,7 @@ import java.util.List;
  *         <tr><td>{@link BaseReadController#all}</td>               <td>查询列表（受单次返回上限约束）</td></tr>
  *         <tr><td>{@link BaseReadController#list}</td>              <td>按条件查询列表</td></tr>
  *         <tr><td>{@link BaseReadController#listN}</td>             <td>按条件查询前 N 条记录</td></tr>
+ *         <tr><td>{@link BaseReadController#options}</td>           <td>查询已声明显示字段的下拉选项</td></tr>
  *         <tr><td>{@link BaseReadController#mineList}</td>          <td>按条件查询当前用户创建的记录</td></tr>
  *         <tr><td>{@link BaseReadController#count}</td>             <td>统计符合条件的记录数</td></tr>
  *         <tr><td>{@link BaseReadController#mineCount}</td>         <td>统计当前用户创建的记录数</td></tr>
@@ -105,6 +107,14 @@ public abstract class BaseReadController<Biz extends BaseBiz<?, Entity>, Entity,
     public Ret<List<Entity>> listN(@RequestParam("topN") Integer topN, @RequestBody QueryParams query) {
         List<Entity> list = baseBiz.listN(query, topN);
         return ok(limitRows(list));
+    }
+
+    @FaLogOpr(value = "下拉选项", crud = LogCrudEnum.R)
+    @LogNoRet
+    @RequestMapping(value = "/options", method = RequestMethod.POST)
+    @ResponseBody
+    public Ret<List<SelectOption>> options(@RequestBody QueryParams query) {
+        return ok(baseBiz.options(query));
     }
 
     @FaLogOpr(value = "个人列表", crud = LogCrudEnum.R)

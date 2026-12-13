@@ -43,6 +43,7 @@ import java.util.Map;
  *         <tr><td>{@link BaseController#all}</td>                  <td>获取所有List</td></tr>
  *         <tr><td>{@link BaseController#list}</td>                 <td>获取List，带过滤查询条件</td></tr>
  *         <tr><td>{@link BaseController#listN}</td>                <td>获取第N个，带过滤查询条件</td></tr>
+ *         <tr><td>{@link BaseController#options}</td>               <td>查询已声明显示字段的下拉选项</td></tr>
  *         <tr><td>{@link BaseController#mineList}</td>             <td>获取List(限定登录用户创建)，带过滤查询条件</td></tr>
  *         <tr><td>{@link BaseController#count}</td>                <td>过滤条件统计数量</td></tr>
  *         <tr><td>{@link BaseController#mineCount}</td>             <td>统计当前用户创建的记录数</td></tr>

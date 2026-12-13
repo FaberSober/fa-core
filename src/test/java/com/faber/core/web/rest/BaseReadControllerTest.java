@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
+import com.faber.core.annotation.FaOptionLabel;
 import com.faber.core.config.mybatis.base.FaBaseMapper;
 import com.faber.core.context.BaseContextHandler;
 import com.faber.core.exception.BuzzException;
@@ -36,6 +37,7 @@ class BaseReadControllerTest {
     static class Item {
         @TableId("id")
         private Integer itemKey;
+        @FaOptionLabel
         private String crtUser;
     }
 
@@ -95,6 +97,17 @@ class BaseReadControllerTest {
         params.setSorter("id asc");
         params.setPageSize(size);
         return params;
+    }
+
+    @Test
+    void optionsUseMappedKeyAndRespectLimitAndSort() {
+        var params = new QueryParams();
+        var rows = controller.options(params).getData();
+        assertEquals(1000, rows.size());
+        assertEquals(1, rows.get(0).value());
+        assertEquals("bob", rows.get(0).label());
+        params.setSorter("id desc");
+        assertEquals(1003, controller.options(params).getData().get(0).value());
     }
 
     @Test

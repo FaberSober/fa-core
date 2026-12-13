@@ -38,6 +38,7 @@ import com.faber.core.vo.query.ConditionGroup;
 import com.faber.core.vo.query.QueryParams;
 import com.faber.core.vo.socket.SocketTaskVo;
 import com.faber.core.vo.utils.DictOption;
+import com.faber.core.vo.utils.SelectOption;
 import org.dromara.x.file.storage.core.FileInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -339,6 +340,27 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
 
     public static int limitQuerySize(int size) {
         return (int) Math.min(Math.max(1, size), CommonConstants.QUERY_MAX_COUNT);
+    }
+
+    public List<SelectOption> options(QueryParams query) {
+        TableInfo table = TableInfoHelper.getTableInfo(getEntityClass());
+        var labels = table.getFieldList().stream()
+                .filter(field -> field.getField().isAnnotationPresent(FaOptionLabel.class))
+                .toList();
+        if (labels.size() != 1 || labels.get(0).getPropertyType() != String.class || !table.havePK()) {
+            throw new BuzzException("下拉选项需要主键和唯一的 @FaOptionLabel 字符串字段");
+        }
+
+        var label = labels.get(0);
+        var wrapper = parseQuery(query);
+        wrapper.select(table.getKeySqlSelect(), label.getSqlSelect());
+        if (wrapper.getExpression().getOrderBy().isEmpty()) {
+            wrapper.orderByAsc(table.getKeyColumn());
+        }
+        return super.page(new Page<>(1, DEFAULT_PAGE_SIZE, false), wrapper).getRecords().stream()
+                .map(row -> new SelectOption((Serializable) table.getPropertyValue(row, table.getKeyProperty()),
+                        (String) table.getPropertyValue(row, label.getProperty())))
+                .toList();
     }
 
     public List<T> listN(QueryParams query, Integer topN) {
