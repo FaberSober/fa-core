@@ -6,12 +6,9 @@ import com.faber.core.enums.LogCrudEnum;
 import com.faber.core.vo.excel.CommonImportExcelReqVo;
 import com.faber.core.web.biz.BaseBiz;
 import com.faber.core.vo.msg.Ret;
-import com.faber.core.vo.msg.TableRet;
-import com.faber.core.utils.BaseResHandler;
 import com.faber.core.config.validator.validator.Vg;
 import com.faber.core.vo.query.QueryParams;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -60,10 +57,7 @@ import java.util.Map;
  * @param <Entity>
  */
 @Slf4j
-public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Serializable> extends BaseResHandler {
-
-    @Autowired
-    protected Biz baseBiz;
+public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Serializable> extends BaseReadController<Biz, Entity, Key> {
 
     @FaLogOpr(value = "新增", crud = LogCrudEnum.C)
     @RequestMapping(value = "/save", method = RequestMethod.POST)
@@ -79,30 +73,6 @@ public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Se
     public Ret<List<Entity>> saveBatch(@Validated(value = Vg.Crud.C.class) @RequestBody List<Entity> entityList) {
         baseBiz.saveBatch(entityList);
         return ok(entityList);
-    }
-
-    @FaLogOpr(value = "id查询", crud = LogCrudEnum.R)
-    @RequestMapping(value = "/getById/{id}", method = RequestMethod.GET)
-    @ResponseBody
-    public Ret<Entity> getById(@PathVariable Key id) {
-        Entity o = (Entity) baseBiz.getById(id);
-        return ok(o);
-    }
-
-    @FaLogOpr(value = "查询详情", crud = LogCrudEnum.R)
-    @RequestMapping(value = "/getDetail/{id}", method = RequestMethod.GET)
-    @ResponseBody
-    public Ret<Entity> getDetail(@PathVariable Key id) {
-        Entity o = (Entity) baseBiz.getDetailById(id);
-        return ok(o);
-    }
-
-    @FaLogOpr(value = "批量查询", crud = LogCrudEnum.R)
-    @RequestMapping(value = "/getByIds", method = RequestMethod.POST)
-    @ResponseBody
-    public Ret<List<Entity>> getByIds(@RequestBody List<Key> ids) {
-        List<Entity> o = baseBiz.getByIds(ids);
-        return ok(o);
     }
 
     @FaLogOpr(value = "更新", crud = LogCrudEnum.U)
@@ -194,67 +164,6 @@ public abstract class BaseController<Biz extends BaseBiz, Entity, Key extends Se
         query.getQuery().put("crtUser", getCurrentUserId());
         baseBiz.removeByQuery(query);
         return ok();
-    }
-
-    @FaLogOpr(value = "全部获取", crud = LogCrudEnum.R)
-    @LogNoRet
-    @RequestMapping(value = "/all", method = RequestMethod.GET)
-    @ResponseBody
-    public Ret<List<Entity>> all() {
-        List<Entity> list = baseBiz.list();
-        return ok(list);
-    }
-
-    @FaLogOpr(value = "列表获取", crud = LogCrudEnum.R)
-    @LogNoRet
-    @RequestMapping(value = "/list", method = RequestMethod.POST)
-    @ResponseBody
-    public Ret<List<Entity>> list(@RequestBody QueryParams query) {
-        List<Entity> list = baseBiz.list(query);
-        return ok(list);
-    }
-
-    @FaLogOpr(value = "列表获取", crud = LogCrudEnum.R)
-    @LogNoRet
-    @RequestMapping(value = "/listN", method = RequestMethod.POST)
-    @ResponseBody
-    public Ret<List<Entity>> listN(@RequestParam("topN") Integer topN, @RequestBody QueryParams query) {
-        List<Entity> list = baseBiz.listN(query, topN);
-        return ok(list);
-    }
-
-    @FaLogOpr(value = "个人列表", crud = LogCrudEnum.R)
-    @LogNoRet
-    @RequestMapping(value = "/mineList", method = RequestMethod.POST)
-    @ResponseBody
-    public Ret<List<Entity>> mineList(@RequestBody QueryParams query) {
-        List<Entity> list = baseBiz.mineList(query);
-        return ok(list);
-    }
-
-    @FaLogOpr(value = "计数", crud = LogCrudEnum.R)
-    @RequestMapping(value = "/count", method = RequestMethod.POST)
-    @ResponseBody
-    public Ret<Long> count(@RequestBody QueryParams query) {
-        long count = baseBiz.count(baseBiz.parseQuery(query));
-        return ok(count);
-    }
-
-    @FaLogOpr(value = "分页查询", crud = LogCrudEnum.R)
-    @LogNoRet
-    @RequestMapping(value = "/page", method = RequestMethod.POST)
-    @ResponseBody
-    public TableRet<Entity> page(@RequestBody QueryParams query) {
-        return baseBiz.selectPageByQuery(query);
-    }
-
-    @FaLogOpr(value = "个人分页查询", crud = LogCrudEnum.R)
-    @LogNoRet
-    @RequestMapping(value = "/minePage", method = RequestMethod.POST)
-    @ResponseBody
-    public TableRet<Entity> minePage(@RequestBody QueryParams query) {
-        query.getQuery().put("crtUser", getLoginUserId());
-        return baseBiz.selectPageByQuery(query);
     }
 
     @FaLogOpr(value = "导出Excel", crud = LogCrudEnum.R)
