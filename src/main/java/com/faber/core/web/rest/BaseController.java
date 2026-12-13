@@ -44,6 +44,8 @@ import java.util.Map;
  *         <tr><td>{@link BaseController#listN}</td>                <td>获取第N个，带过滤查询条件</td></tr>
  *         <tr><td>{@link BaseController#mineList}</td>             <td>获取List(限定登录用户创建)，带过滤查询条件</td></tr>
  *         <tr><td>{@link BaseController#count}</td>                <td>过滤条件统计数量</td></tr>
+ *         <tr><td>{@link BaseController#mineCount}</td>             <td>统计当前用户创建的记录数</td></tr>
+ *         <tr><td>{@link BaseController#exists}</td>                <td>判断是否存在匹配记录</td></tr>
  *         <tr><td>{@link BaseController#page}</td>                 <td>分页获取</td></tr>
  *         <tr><td>{@link BaseController#minePage}</td>             <td>个人分页查询</td></tr>
  *         <tr><td>{@link BaseController#exportExcel}</td>          <td>过滤条件导出Excel</td></tr>

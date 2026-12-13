@@ -176,9 +176,40 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
         return ordered;
     }
 
+    private QueryParams currentUserQuery(QueryParams query) {
+        String userId = getCurrentUserId();
+        if (StrUtil.isBlank(userId)) {
+            throw new BuzzException("个人查询需要登录");
+        }
+        query.getQuery().put("crtUser", userId);
+        return query;
+    }
+
     public List<T> mineList(QueryParams query) {
-        query.getQuery().put("crtUser", getCurrentUserId());
-        return this.list(query);
+        return list(currentUserQuery(query));
+    }
+
+    public TableRet<T> minePage(QueryParams query) {
+        query.setPageSize(limitQuerySize(query.getPageSize()));
+        return selectPageByQuery(currentUserQuery(query));
+    }
+
+    public long mineCount(QueryParams query) {
+        return countByQuery(currentUserQuery(query));
+    }
+
+    private QueryWrapper<T> statisticsQuery(QueryParams query) {
+        QueryWrapper<T> wrapper = parseQuery(query);
+        wrapper.getExpression().getOrderBy().clear();
+        return wrapper;
+    }
+
+    public long countByQuery(QueryParams query) {
+        return count(statisticsQuery(query));
+    }
+
+    public boolean existsByQuery(QueryParams query) {
+        return !super.page(new Page<>(1, 1, false), statisticsQuery(query)).getRecords().isEmpty();
     }
 
     /**

@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import com.faber.core.config.mybatis.base.FaBaseMapper;
 import com.faber.core.context.BaseContextHandler;
+import com.faber.core.exception.BuzzException;
 import com.faber.core.service.DictService;
 import com.faber.core.vo.query.QueryParams;
 import com.faber.core.web.biz.BaseBiz;
@@ -100,6 +101,31 @@ class BaseReadControllerTest {
         assertEquals(1001, second.getRows().get(0).getItemKey());
         assertEquals(1002, controller.minePage(query(2000)).getData().getTotal());
         assertEquals(1003L, controller.count(query(2000)).getData());
+    }
+
+    @Test
+    void personalQueriesOverrideSubmittedOwnerAndMatchPageTotals() {
+        var other = query(10);
+        other.getQuery().put("crtUser", "bob");
+        assertEquals(1002L, controller.mineCount(other).getData());
+        BaseContextHandler.setUserId("bob");
+        assertEquals(1L, controller.mineCount(query(10)).getData());
+        assertEquals(1L, controller.minePage(query(10)).getData().getTotal());
+        assertEquals(1, controller.mineList(query(10)).getData().size());
+        BaseContextHandler.remove();
+        assertThrows(BuzzException.class, () -> controller.mineCount(query(10)));
+    }
+
+    @Test
+    void existenceAndCountsRespectFiltersRegardlessOfPage() {
+        var filter = query(10);
+        filter.setCurrent(5);
+        filter.getQuery().put("id#$max", 1);
+        assertTrue(controller.exists(filter).getData());
+        assertEquals(0L, controller.mineCount(filter).getData());
+        filter.getQuery().put("id#$max", 0);
+        assertFalse(controller.exists(filter).getData());
+        assertEquals(0L, controller.count(filter).getData());
     }
 
     @Test

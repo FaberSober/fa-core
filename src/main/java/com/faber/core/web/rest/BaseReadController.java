@@ -29,13 +29,15 @@ import java.util.List;
  *         <tr><td>{@link BaseReadController#listN}</td>             <td>按条件查询前 N 条记录</td></tr>
  *         <tr><td>{@link BaseReadController#mineList}</td>          <td>按条件查询当前用户创建的记录</td></tr>
  *         <tr><td>{@link BaseReadController#count}</td>             <td>统计符合条件的记录数</td></tr>
+ *         <tr><td>{@link BaseReadController#mineCount}</td>         <td>统计当前用户创建的记录数</td></tr>
+ *         <tr><td>{@link BaseReadController#exists}</td>            <td>判断是否存在匹配记录</td></tr>
  *         <tr><td>{@link BaseReadController#page}</td>              <td>按条件分页查询</td></tr>
  *         <tr><td>{@link BaseReadController#minePage}</td>          <td>分页查询当前用户创建的记录</td></tr>
  *     </tbody>
  * </table>
  *
  * <p>列表和分页查询最多返回 {@link CommonConstants#QUERY_MAX_COUNT} 条，统计总数不截断。</p>
- * <p>仅 {@link #mineList} 和 {@link #minePage} 自动限定创建人，其他查询的数据范围由业务层控制。</p>
+ * <p>仅 {@link #mineList}、{@link #minePage} 和 {@link #mineCount} 自动限定创建人，其他查询的数据范围由业务层控制。</p>
  *
  * @param <Biz>    业务类，继承 {@link BaseBiz}
  * @param <Entity> 实体类型
@@ -119,10 +121,21 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/count", method = RequestMethod.POST)
     @ResponseBody
     public Ret<Long> count(@RequestBody QueryParams query) {
-        var wrapper = baseBiz.parseQuery(query);
-        wrapper.getExpression().getOrderBy().clear();
-        long count = baseBiz.count(wrapper);
-        return ok(count);
+        return ok(baseBiz.countByQuery(query));
+    }
+
+    @FaLogOpr(value = "个人计数", crud = LogCrudEnum.R)
+    @RequestMapping(value = "/mineCount", method = RequestMethod.POST)
+    @ResponseBody
+    public Ret<Long> mineCount(@RequestBody QueryParams query) {
+        return ok(baseBiz.mineCount(query));
+    }
+
+    @FaLogOpr(value = "存在性查询", crud = LogCrudEnum.R)
+    @RequestMapping(value = "/exists", method = RequestMethod.POST)
+    @ResponseBody
+    public Ret<Boolean> exists(@RequestBody QueryParams query) {
+        return ok(baseBiz.existsByQuery(query));
     }
 
     @FaLogOpr(value = "分页查询", crud = LogCrudEnum.R)
@@ -139,8 +152,6 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/minePage", method = RequestMethod.POST)
     @ResponseBody
     public TableRet<Entity> minePage(@RequestBody QueryParams query) {
-        query.setPageSize(BaseBiz.limitQuerySize(query.getPageSize()));
-        query.getQuery().put("crtUser", getLoginUserId());
-        return baseBiz.selectPageByQuery(query);
+        return baseBiz.minePage(query);
     }
 }
