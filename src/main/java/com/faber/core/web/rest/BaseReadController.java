@@ -2,6 +2,7 @@ package com.faber.core.web.rest;
 
 import com.faber.core.annotation.FaLogOpr;
 import com.faber.core.annotation.LogNoRet;
+import com.faber.core.constant.CommonConstants;
 import com.faber.core.enums.LogCrudEnum;
 import com.faber.core.web.biz.BaseBiz;
 import com.faber.core.vo.msg.Ret;
@@ -23,7 +24,7 @@ import java.util.List;
  *         <tr><td>{@link BaseReadController#getById}</td>           <td>根据 ID 查询记录</td></tr>
  *         <tr><td>{@link BaseReadController#getDetail}</td>         <td>根据 ID 查询详情</td></tr>
  *         <tr><td>{@link BaseReadController#getByIds}</td>          <td>根据 ID 集合批量查询</td></tr>
- *         <tr><td>{@link BaseReadController#all}</td>               <td>查询全部记录</td></tr>
+ *         <tr><td>{@link BaseReadController#all}</td>               <td>查询列表（受单次返回上限约束）</td></tr>
  *         <tr><td>{@link BaseReadController#list}</td>              <td>按条件查询列表</td></tr>
  *         <tr><td>{@link BaseReadController#listN}</td>             <td>按条件查询前 N 条记录</td></tr>
  *         <tr><td>{@link BaseReadController#mineList}</td>          <td>按条件查询当前用户创建的记录</td></tr>
@@ -33,6 +34,7 @@ import java.util.List;
  *     </tbody>
  * </table>
  *
+ * <p>列表和分页查询最多返回 {@link CommonConstants#QUERY_MAX_COUNT} 条，统计总数不截断。</p>
  * <p>仅 {@link #mineList} 和 {@link #minePage} 自动限定创建人，其他查询的数据范围由业务层控制。</p>
  *
  * @param <Biz>    业务类，继承 {@link BaseBiz}
@@ -43,6 +45,13 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
 
     @Autowired
     protected Biz baseBiz;
+
+    private List<Entity> limitRows(List<Entity> rows) {
+        if (rows.size() <= CommonConstants.QUERY_MAX_COUNT) {
+            return rows;
+        }
+        return rows.subList(0, (int) CommonConstants.QUERY_MAX_COUNT);
+    }
 
     @FaLogOpr(value = "id查询", crud = LogCrudEnum.R)
     @RequestMapping(value = "/getById/{id}", method = RequestMethod.GET)
@@ -65,7 +74,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @ResponseBody
     public Ret<List<Entity>> getByIds(@RequestBody List<Key> ids) {
         List<Entity> o = baseBiz.getByIds(ids);
-        return ok(o);
+        return ok(limitRows(o));
     }
 
     @FaLogOpr(value = "全部获取", crud = LogCrudEnum.R)
@@ -74,7 +83,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @ResponseBody
     public Ret<List<Entity>> all() {
         List<Entity> list = baseBiz.list();
-        return ok(list);
+        return ok(limitRows(list));
     }
 
     @FaLogOpr(value = "列表获取", crud = LogCrudEnum.R)
@@ -83,7 +92,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @ResponseBody
     public Ret<List<Entity>> list(@RequestBody QueryParams query) {
         List<Entity> list = baseBiz.list(query);
-        return ok(list);
+        return ok(limitRows(list));
     }
 
     @FaLogOpr(value = "列表获取", crud = LogCrudEnum.R)
@@ -92,7 +101,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @ResponseBody
     public Ret<List<Entity>> listN(@RequestParam("topN") Integer topN, @RequestBody QueryParams query) {
         List<Entity> list = baseBiz.listN(query, topN);
-        return ok(list);
+        return ok(limitRows(list));
     }
 
     @FaLogOpr(value = "个人列表", crud = LogCrudEnum.R)
@@ -101,14 +110,16 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @ResponseBody
     public Ret<List<Entity>> mineList(@RequestBody QueryParams query) {
         List<Entity> list = baseBiz.mineList(query);
-        return ok(list);
+        return ok(limitRows(list));
     }
 
     @FaLogOpr(value = "计数", crud = LogCrudEnum.R)
     @RequestMapping(value = "/count", method = RequestMethod.POST)
     @ResponseBody
     public Ret<Long> count(@RequestBody QueryParams query) {
-        long count = baseBiz.count(baseBiz.parseQuery(query));
+        var wrapper = baseBiz.parseQuery(query);
+        wrapper.getExpression().getOrderBy().clear();
+        long count = baseBiz.count(wrapper);
         return ok(count);
     }
 
@@ -117,6 +128,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/page", method = RequestMethod.POST)
     @ResponseBody
     public TableRet<Entity> page(@RequestBody QueryParams query) {
+        query.setPageSize(BaseBiz.limitQuerySize(query.getPageSize()));
         return baseBiz.selectPageByQuery(query);
     }
 
@@ -125,6 +137,7 @@ public abstract class BaseReadController<Biz extends BaseBiz, Entity, Key extend
     @RequestMapping(value = "/minePage", method = RequestMethod.POST)
     @ResponseBody
     public TableRet<Entity> minePage(@RequestBody QueryParams query) {
+        query.setPageSize(BaseBiz.limitQuerySize(query.getPageSize()));
         query.getQuery().put("crtUser", getLoginUserId());
         return baseBiz.selectPageByQuery(query);
     }

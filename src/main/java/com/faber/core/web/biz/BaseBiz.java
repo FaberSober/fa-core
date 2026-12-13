@@ -229,9 +229,7 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
 
     public TableRet<T> selectPageByQuery(QueryParams query) {
         QueryWrapper<T> wrapper = parseQuery(query);
-        if (query.getPageSize() > 1000) {
-            throw new BuzzException("查询结果数量大于1000，请缩小查询范围");
-        }
+        query.setPageSize(limitQuerySize(query.getPageSize()));
 
         // page query
         Page<T> page = new Page<>(query.getCurrent(), query.getPageSize());
@@ -311,9 +309,13 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
         return allList;
     }
 
+    public static int limitQuerySize(int size) {
+        return (int) Math.min(Math.max(1, size), CommonConstants.QUERY_MAX_COUNT);
+    }
+
     public List<T> listN(QueryParams query, Integer topN) {
         QueryWrapper<T> wrapper = parseQuery(query);
-        List<T> list = super.page(new Page<>(1, topN), wrapper).getRecords();
+        List<T> list = super.page(new Page<>(1, limitQuerySize(topN), false), wrapper).getRecords();
         this.decorateList(list);
         return list;
     }

@@ -97,7 +97,7 @@ public class CommonConstants {
     public final static int ROOT = 0;
 
     /**
-     * 单次分页查询返回数据最大值
+     * 通用列表和分页查询单次返回的最大记录数
      */
     public final static long QUERY_MAX_COUNT = 1000;
 

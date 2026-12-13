@@ -1,0 +1,121 @@
+package com.faber.core.web.rest;
+
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
+import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
+import com.faber.core.config.mybatis.base.FaBaseMapper;
+import com.faber.core.context.BaseContextHandler;
+import com.faber.core.service.DictService;
+import com.faber.core.vo.query.QueryParams;
+import com.faber.core.web.biz.BaseBiz;
+import com.github.pagehelper.PageInterceptor;
+import lombok.Data;
+import org.h2.jdbcx.JdbcDataSource;
+import org.junit.jupiter.api.*;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+
+class BaseReadControllerTest {
+    @Data
+    @TableName("read_item")
+    static class Item {
+        @TableId
+        private Integer id;
+        private String crtUser;
+    }
+
+    interface ItemMapper extends FaBaseMapper<Item> {}
+    static class ItemBiz extends BaseBiz<ItemMapper, Item> {}
+    static class Controller extends BaseReadController<ItemBiz, Item, Integer> {}
+
+    private static final Controller controller = new Controller();
+
+    @BeforeAll
+    static void prepare() throws Exception {
+        var source = new JdbcDataSource();
+        source.setURL("jdbc:h2:mem:read_limit;MODE=MySQL;DB_CLOSE_DELAY=-1");
+        var db = new JdbcTemplate(source);
+        db.execute("create table read_item(id int primary key, crt_user varchar)");
+        db.execute("insert into read_item select x, case when x=1 then 'bob' else 'alice' end from system_range(1,1003)");
+        var factory = new MybatisSqlSessionFactoryBean();
+        factory.setDataSource(source);
+        var config = new MybatisConfiguration();
+        config.addMapper(ItemMapper.class);
+        factory.setConfiguration(config);
+        var interceptor = new MybatisPlusInterceptor();
+        interceptor.addInnerInterceptor(new PaginationInnerInterceptor());
+        factory.setPlugins(interceptor, new PageInterceptor());
+        var sessions = new SqlSessionTemplate(factory.getObject());
+        controller.baseBiz = new ItemBiz();
+        ReflectionTestUtils.setField(controller.baseBiz, "baseMapper", sessions.getMapper(ItemMapper.class));
+        ReflectionTestUtils.setField(controller.baseBiz, "dictService", mock(DictService.class));
+    }
+
+    @BeforeEach
+    void login() {
+        BaseContextHandler.setUserId("alice");
+    }
+
+    @AfterEach
+    void logout() {
+        BaseContextHandler.remove();
+    }
+
+    private QueryParams query(int size) {
+        var params = new QueryParams();
+        params.setSorter("id asc");
+        params.setPageSize(size);
+        return params;
+    }
+
+    @Test
+    void oversizedPagesUseActualOffsetAndPreserveTotals() {
+        var first = controller.page(query(2000)).getData();
+        assertEquals(1000, first.getRows().size());
+        assertEquals(1003, first.getTotal());
+        assertEquals(1000, first.getPagination().getPageSize());
+        var next = query(2000);
+        next.setCurrent(2);
+        var second = controller.page(next).getData();
+        assertEquals(3, second.getRows().size());
+        assertEquals(1001, second.getRows().get(0).getId());
+        assertEquals(1002, controller.minePage(query(2000)).getData().getTotal());
+        assertEquals(1003L, controller.count(query(2000)).getData());
+    }
+
+    @Test
+    void pageAndTopNRespectBounds() {
+        for (int size : new int[]{1, 999, 1000, 1001, Integer.MAX_VALUE}) {
+            assertEquals(Math.min(size, 1000), controller.baseBiz.selectPageByQuery(query(size)).getData().getRows().size());
+            assertEquals(Math.min(size, 1000), controller.listN(size, query(10)).getData().size());
+        }
+    }
+
+    @Test
+    void listLimitsDoNotChangeInternalQueries() {
+        assertEquals(1000, controller.all().getData().size());
+        assertEquals(1000, controller.list(query(10)).getData().size());
+        var mine = controller.mineList(query(10)).getData();
+        assertEquals(1000, mine.size());
+        assertEquals(2, mine.get(0).getId());
+        assertEquals(1003, controller.baseBiz.list(query(10)).size());
+        assertEquals(1003, controller.baseBiz.list().size());
+    }
+
+    @Test
+    void batchReturnsFirstThousandMatchingIds() {
+        var ids = IntStream.rangeClosed(0, 1003).boxed().toList();
+        var rows = controller.getByIds(ids).getData();
+        assertEquals(1000, rows.size());
+        assertEquals(1000, rows.get(999).getId());
+    }
+}
