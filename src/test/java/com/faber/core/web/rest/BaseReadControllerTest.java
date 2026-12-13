@@ -40,6 +40,13 @@ class BaseReadControllerTest {
     interface ItemMapper extends FaBaseMapper<Item> {}
     static class ItemBiz extends BaseBiz<ItemMapper, Item> {
         int decoratedRows;
+        int detailCalls;
+
+        @Override
+        public void decorateOne(Item item) {
+            detailCalls++;
+            item.setCrtUser("decorated");
+        }
 
         @Override
         public void decorateList(List<Item> rows) {
@@ -86,6 +93,19 @@ class BaseReadControllerTest {
         params.setSorter("id asc");
         params.setPageSize(size);
         return params;
+    }
+
+    @Test
+    void missingDetailsAndBatchQueriesSkipSingleRowDecoration() {
+        var biz = controller.baseBiz;
+        biz.detailCalls = 0;
+        assertNull(controller.getDetail(0).getData());
+        assertEquals(0, biz.detailCalls);
+        assertEquals("decorated", controller.getDetail(1).getData().getCrtUser());
+        assertEquals(1, biz.detailCalls);
+        controller.page(query(10));
+        assertEquals(10, biz.decoratedRows);
+        assertEquals(1, biz.detailCalls);
     }
 
     @Test

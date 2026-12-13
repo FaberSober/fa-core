@@ -254,6 +254,9 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
 
     public T getDetailById(Serializable id) {
         T item = super.getById(id);
+        if (item == null) {
+            return null;
+        }
         this.decorateOne(item);
         return item;
     }
@@ -261,6 +264,7 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
     public void decorateOne(T i) {
     }
 
+    /** 需要查询关联数据时，重写此方法批量加载，避免逐行查库。 */
     public void decorateList(List<T> list) {
         list.forEach(this::decorateOne);
     }
