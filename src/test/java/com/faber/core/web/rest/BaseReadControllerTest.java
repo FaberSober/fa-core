@@ -31,8 +31,8 @@ class BaseReadControllerTest {
     @Data
     @TableName("read_item")
     static class Item {
-        @TableId
-        private Integer id;
+        @TableId("id")
+        private Integer itemKey;
         private String crtUser;
     }
 
@@ -97,7 +97,7 @@ class BaseReadControllerTest {
         next.setCurrent(2);
         var second = controller.page(next).getData();
         assertEquals(3, second.getRows().size());
-        assertEquals(1001, second.getRows().get(0).getId());
+        assertEquals(1001, second.getRows().get(0).getItemKey());
         assertEquals(1002, controller.minePage(query(2000)).getData().getTotal());
         assertEquals(1003L, controller.count(query(2000)).getData());
     }
@@ -116,7 +116,7 @@ class BaseReadControllerTest {
         assertEquals(1000, controller.list(query(10)).getData().size());
         var mine = controller.mineList(query(10)).getData();
         assertEquals(1000, mine.size());
-        assertEquals(2, mine.get(0).getId());
+        assertEquals(2, mine.get(0).getItemKey());
         assertEquals(1003, controller.baseBiz.list(query(10)).size());
         assertEquals(1003, controller.baseBiz.list().size());
     }
@@ -132,8 +132,8 @@ class BaseReadControllerTest {
         var pageQuery = query(10);
         pageQuery.addConditionGroup(group);
         var rows = controller.list(pageQuery).getData();
-        assertEquals(2, rows.get(0).getId());
-        assertEquals(1001, rows.get(999).getId());
+        assertEquals(2, rows.get(0).getItemKey());
+        assertEquals(1001, rows.get(999).getItemKey());
         assertEquals(1000, controller.baseBiz.decoratedRows);
         var exportQuery = query(10);
         exportQuery.addConditionGroup(group);
@@ -142,10 +142,19 @@ class BaseReadControllerTest {
     }
 
     @Test
+    void batchKeepsFirstOccurrenceAndSkipsMissingIds() {
+        var rows = controller.getByIds(List.of(42, 0, 3, 42, 1)).getData();
+        assertEquals(List.of(42, 3, 1), rows.stream().map(Item::getItemKey).toList());
+        assertTrue(controller.getByIds(List.of()).getData().isEmpty());
+        assertTrue(controller.getByIds(List.of(0)).getData().isEmpty());
+        assertEquals(1, controller.baseBiz.getByIds(List.of(42L)).size());
+    }
+
+    @Test
     void batchReturnsFirstThousandMatchingIds() {
         var ids = IntStream.rangeClosed(0, 1003).boxed().toList();
         var rows = controller.getByIds(ids).getData();
         assertEquals(1000, rows.size());
-        assertEquals(1000, rows.get(999).getId());
+        assertEquals(1000, rows.get(999).getItemKey());
     }
 }

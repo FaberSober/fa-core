@@ -155,16 +155,25 @@ public abstract class BaseBiz<M extends FaBaseMapper<T>, T> extends ServiceImpl<
             return new ArrayList<>();
         }
 
+        TableInfo table = TableInfoHelper.getTableInfo(getEntityClass());
         QueryWrapper<T> wrapper = new QueryWrapper<>();
-        wrapper.in("id", ids);
-        List<T> list = super.list(wrapper);
-        // sort by ids origin order
-        CollUtil.sort(list, (o1, o2) -> {
-            int o1IdIndex = ids.indexOf(ReflectUtil.getFieldValue(o1, "id"));
-            int o2IdIndex = ids.indexOf(ReflectUtil.getFieldValue(o2, "id"));
-            return o1IdIndex - o2IdIndex;
-        });
-        return list;
+        wrapper.in(table.getKeyColumn(), ids);
+        Map<Object, T> byId = new LinkedHashMap<>();
+        for (T row : super.list(wrapper)) {
+            byId.put(table.getPropertyValue(row, table.getKeyProperty()), row);
+        }
+
+        // IN 查询每个主键只返回一次，重复 ID 按首次出现的位置排列。
+        List<T> ordered = new ArrayList<>(byId.size());
+        for (ID id : ids) {
+            T row = byId.remove(id);
+            if (row != null) {
+                ordered.add(row);
+            }
+        }
+        // 数据库可能匹配到 Java 键类型不同或大小写不同的记录，保留这些结果。
+        ordered.addAll(byId.values());
+        return ordered;
     }
 
     public List<T> mineList(QueryParams query) {
