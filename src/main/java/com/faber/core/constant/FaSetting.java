@@ -178,10 +178,6 @@ public class FaSetting {
          */
         private String socketUrl;
         /**
-         * kkFileView
-         */
-        private String kkFileView;
-        /**
          * 本服务用于外网访问的域名
          */
         private String serverHost;
