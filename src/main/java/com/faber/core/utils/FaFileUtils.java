@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.system.ApplicationHome;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRange;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.util.ResourceUtils;
@@ -161,74 +162,47 @@ public class FaFileUtils {
             //使用RandomAccessFile读取文件
             targetFile = new RandomAccessFile(file, "r");
             long fileLength = targetFile.length(); // 文件大小bytes
-            long requestSize = (int) fileLength; // 请求大小，默认请求文件全部内容
-
-            // 获取文件大小
+            long requestSize = fileLength;
             response.setHeader("fa-size", String.valueOf(fileLength));
             response.setHeader("fa-filename", fileName);
-
-            //分段下载视频
-            if (StringUtils.hasText(rangeString)) {
-                //从Range中提取需要获取数据的开始和结束位置
-                long requestStart = 0, requestEnd = 0;
-                String[] ranges = rangeString.split("=");
-                if (ranges.length > 1) {
-                    String[] rangeDatas = ranges[1].split("-");
-                    requestStart = Integer.parseInt(rangeDatas[0]);
-                    if (rangeDatas.length > 1) {
-                        requestEnd = Integer.parseInt(rangeDatas[1]);
-                    } else {
-                        // 视频在线观看，经常不指定结束位置，全部文件读取导致大文件在线播放非常慢，所以指定分片下载大小为2M，加载视频在线访问的速度
-                        if (requestSize / 1024 / 1024 > 2) {
-                            requestSize = 1024 * 1024 * 2;
-                        }
-                    }
-                }
-                if (requestEnd != 0 && requestEnd > requestStart) {
-                    requestSize = requestEnd - requestStart + 1;
-                }
-                //根据协议设置请求头
-                response.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes");
-                response.setHeader(HttpHeaders.CONTENT_TYPE, contentType);
-                if (!StringUtils.hasText(rangeString)) {
-                    response.setHeader(HttpHeaders.CONTENT_LENGTH, fileLength + "");
-                } else {
-                    long length;
-                    if (requestEnd > 0) {
-                        length = requestEnd - requestStart + 1;
-                        response.setHeader(HttpHeaders.CONTENT_LENGTH, length + "");
-                        response.setHeader(HttpHeaders.CONTENT_RANGE, "bytes " + requestStart + "-" + requestEnd + "/" + fileLength);
-                    } else {
-                        length = fileLength - requestStart;
-                        response.setHeader(HttpHeaders.CONTENT_LENGTH, length + "");
-                        response.setHeader(HttpHeaders.CONTENT_RANGE, "bytes " + requestStart + "-" + (fileLength - 1) + "/" + fileLength);
-                    }
-                }
-                //断点传输下载视频返回206
-                response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
-                //设置targetFile，从自定义位置开始读取数据
-                targetFile.seek(requestStart);
-            } else {
-                //如果Range为空则下载整个视频
-                response.addHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName);
-                //设置文件长度
-                response.setHeader(HttpHeaders.CONTENT_LENGTH, String.valueOf(fileLength));
+            response.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes");
+            if (contentType.startsWith("audio/") || contentType.startsWith("video/")) {
+                response.setContentType(contentType);
             }
 
-            //从磁盘读取数据流返回
+            // 浏览器播放使用单段 Range。多段请求按完整文件响应。
+            if (StringUtils.hasText(rangeString) && !rangeString.contains(",")) {
+                long start;
+                long end;
+                try {
+                    HttpRange range = HttpRange.parseRanges(rangeString).get(0);
+                    start = range.getRangeStart(fileLength);
+                    end = range.getRangeEnd(fileLength);
+                    if (start < 0 || start >= fileLength || end < start) throw new IllegalArgumentException();
+                } catch (IllegalArgumentException | IndexOutOfBoundsException invalidRange) {
+                    response.setHeader(HttpHeaders.CONTENT_RANGE, "bytes */" + fileLength);
+                    response.setStatus(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
+                    return;
+                }
+                // 开放结束位置时最多返回 2 MiB，响应头和实际写入使用同一个区间。
+                if (rangeString.endsWith("-")) end = start + Math.min(end - start, 2L * 1024 * 1024 - 1);
+                requestSize = end - start + 1;
+                response.setHeader(HttpHeaders.CONTENT_TYPE, contentType);
+                response.setHeader(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + fileLength);
+                response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
+                targetFile.seek(start);
+            } else {
+                response.addHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName);
+            }
+            response.setContentLengthLong(requestSize);
+
             byte[] cache = new byte[4096];
             try {
                 while (requestSize > 0) {
-                    int len = targetFile.read(cache);
-                    if (requestSize < cache.length) {
-                        outputStream.write(cache, 0, (int) requestSize);
-                    } else {
-                        outputStream.write(cache, 0, len);
-                        if (len < cache.length) {
-                            break;
-                        }
-                    }
-                    requestSize -= cache.length;
+                    int len = targetFile.read(cache, 0, (int) Math.min(requestSize, cache.length));
+                    if (len < 0) break;
+                    outputStream.write(cache, 0, len);
+                    requestSize -= len;
                 }
             } catch (IOException e) {
                 // tomcat原话。写操作IO异常几乎总是由于客户端主动关闭连接导致，所以直接吃掉异常打日志
